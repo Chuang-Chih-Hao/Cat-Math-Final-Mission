@@ -19,3 +19,23 @@ test('shared world: movement, permission, balance, relay and teacher assist',()=
  operate(r,null,true,{qid:'q',action:'assist'},'q');assert.equal(snapshot(r,a,false,'q').done,true);
  assert.equal(snapshot(r,a,false,'next').done,false);
 });
+
+test('v2.2 math mechanisms, gate, real attack and graduation',()=>{
+ const {operate,snapshot}=require('./world'),p={id:'a',name:'A',slot:0,score:0,earned:new Set(['0-1-2','1-1-0'])},r={players:[p],solved:new Set(['1-1-0'])};let now=1000;
+ const a=(qid,action,x={})=>operate(r,p,false,{qid,action,...x},qid,now+=250);
+ const t=(qid,action,x={})=>operate(r,null,true,{qid,action,...x},qid,now+=250);
+ for(let i=0;i<30;i++)a('0-1-2','move',{x:470,y:110});
+ assert.throws(()=>a('0-1-2','relay'),/機關/);
+ assert.throws(()=>a('0-1-2','operate',{values:[10,30]}),/不符/);
+ a('0-1-2','operate',{values:[10,31]});a('0-1-2','relay');
+ assert.equal(snapshot(r,p,false,'0-1-2').done,true);
+ for(let i=0;i<30;i++)a('0-1-2','move',{x:700,y:105});
+ a('0-1-2','treasure');assert.equal(p.score,7);assert.throws(()=>a('0-1-2','treasure'),/已領取/);
+ for(let i=0;i<30;i++)a('0-2-1','move',{x:470,y:110});
+ assert.throws(()=>a('0-2-1','operate',{values:['紅','黑','白']}),/禁止/);
+ a('0-2-1','operate',{values:['紅','灰','白']});assert.throws(()=>a('0-2-1','operate',{values:['紅','灰','白']}),/已登記/);
+ a('0-3-0','operate',{values:[3,15,5]});a('0-4-0','operate');assert.equal(snapshot(r,p,false,'0-4-0').clues.length,3);
+ assert.equal(snapshot(r,p,false,'1-1-0').bossHP,120);a('1-1-0','attack');assert.equal(snapshot(r,p,false,'1-1-0').bossHP,110);
+ assert.throws(()=>a('1-1-0','attack'),/已注入/);t('1-1-0','assist');assert.equal(snapshot(r,p,false,'1-1-0').bossHP,110);
+ assert.throws(()=>a('1-6-0','award',{target:'a',title:'最佳合作夥伴'}),/權限/);t('1-6-0','award',{target:'a',title:'最佳合作夥伴'});assert.equal(snapshot(r,p,false,'1-6-0').graduated,true);
+});

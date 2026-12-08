@@ -12,3 +12,9 @@
 - [Minecraft Education 多人合作指南](https://education.minecraft.net/en-us/lessons/multiplayer-game-guide-2)：共同建造及解決問題。借鑑為每名學生貢獻一次能量、共同開通橋梁，教師能協助避免離線卡關。
 - [Cat Quest 官方 Steam 頁面](https://store.steampowered.com/app/593280/Cat_Quest/)：探索、角色裝備與即時戰鬥。採用可移動原創 SVG 貓咪及實際購買／穿戴裝備，不複製任何素材。
 研究依公開官方玩法說明，未登入遊玩。保留原有 40+40 分鐘教師流程。冒險位置使用獨立輕量 API，移動不喚醒完整白板長輪詢；尚須真實裝置測量延遲。
+
+## v2.2 補充來源
+- https://www.prodigygame.com/main-en/blog/what-is-prodigy-math-game ：數學答題與 RPG 戰鬥、寵物技能結合，採用答對後手動施放攻擊。
+- https://education.minecraft.net/en-us/lessons/multiplayer-game-guide-2 ：多人協作、溝通、問題解決，採用共享圖鑑與線索分工。
+- https://store.steampowered.com/app/593280/Cat_Quest/ ：探索、裝備與戰鬥，採用東區寶箱及角色能力；不複製美術或程式。
+來源為公開玩法說明，未實際登入。
