@@ -1,6 +1,7 @@
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const lessons=require('./questions');
 const world=require('./world');
+const feedback=require('./feedback');
 const waiters=new Map();
 function notify(r){for(const wake of waiters.get(r.code)||[])wake();}
 const rooms=new Map(),token=()=>crypto.randomBytes(24).toString('hex'), now=()=>Date.now();
@@ -36,11 +37,14 @@ case 'resetBoard':if(!target)error('請選學生');board(r,target.id).length=0;b
 case 'remove':if(!target)error('請選學生');r.players=r.players.filter(x=>x!==target);break;
 default:error('未知操作');}}
 r.version++;r.updated=now();notify(r);}
-const files={'/':'index.html','/teacher':'index.html','/student':'index.html','/app.js':'app.js','/style.css':'style.css','/game.js':'game.js','/world.js':'world.js','/presentation':'presentation.html','/presentation/':'presentation.html'};
+const files={'/':'index.html','/teacher':'index.html','/student':'index.html','/app.js':'app.js','/style.css':'style.css','/game.js':'game.js','/world.js':'world.js','/presentation':'presentation.html','/presentation/':'presentation.html','/presentation-sync.js':'presentation-sync.js'};
 async function read(req){let s='';for await(const c of req){s+=c;if(s.length>300000)error('內容過大',413)}try{return JSON.parse(s||'{}')}catch{error('JSON 格式錯誤')}}
 const send=(res,status,obj)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(obj));};
 function auth(req,code){const r=rooms.get(String(code||'').toUpperCase());if(!r)error('房間不存在或已失效',404);const a=(req.headers.authorization||'').replace(/^Bearer /,'');const t=a===r.teacher,p=r.players.find(x=>x.token===a);if(!t&&!p)error('請重新加入房間',403);if(p)p.last=now();r.updated=now();return {r,t,p};}
 const server=http.createServer(async(req,res)=>{try{const u=new URL(req.url,'http://localhost');if(req.method==='GET'&&files[u.pathname]){const f=files[u.pathname],type=f.endsWith('.js')?'text/javascript':f.endsWith('.css')?'text/css':'text/html';res.writeHead(200,{'Content-Type':type+'; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'});return res.end(fs.readFileSync(path.join(__dirname,'public',f)))}
+if(u.pathname==='/api/feedback/create'&&req.method==='POST'){const b=await read(req);return send(res,201,feedback.create(b.initial));}
+if(u.pathname==='/api/feedback/state'&&req.method==='GET'){return send(res,200,feedback.state(u.searchParams.get('id'),(req.headers.authorization||'').replace(/^Bearer /,'')));}
+if(u.pathname==='/api/feedback/save'&&req.method==='POST'){const b=await read(req);return send(res,200,feedback.save(b.id,(req.headers.authorization||'').replace(/^Bearer /,''),b.data));}
 if(u.pathname==='/health')return send(res,200,{ok:true,version:'2.4.0'});
 if(req.method==='POST'&&u.pathname==='/api/create'){if(rooms.size>=100)error('房間容量已滿',503);const r=createRoom();return send(res,201,{code:r.code,token:r.teacher,role:'teacher'});}
 if(req.method==='POST'&&u.pathname==='/api/join'){const b=await read(req),r=rooms.get(String(b.code||'').toUpperCase());if(!r)error('房間不存在',404);if(r.players.length>=4)error('房間已滿（最多四位）',409);const name=String(b.name||'').trim().slice(0,20);if(!name)error('請輸入暱稱');const i=names.findIndex((_,i)=>!r.players.some(p=>p.slot===i));const p={id:token().slice(0,16),token:token(),slot:i,name,face:faces[i],score:0,attempts:0,correct:0,earned:new Set(),bonuses:new Set(),last:now(),status:'已加入',feedback:'',help:false,wardrobe:{hat:'無',shirt:'紅',pants:'黑',shoes:'白'}};r.players.push(p);r.version++;r.updated=now();notify(r);return send(res,201,{code:r.code,token:p.token,role:'student'});}
