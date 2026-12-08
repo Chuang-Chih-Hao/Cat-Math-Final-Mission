@@ -39,3 +39,14 @@ test('v2.2 math mechanisms, gate, real attack and graduation',()=>{
  assert.throws(()=>a('1-1-0','attack'),/已注入/);t('1-1-0','assist');assert.equal(snapshot(r,p,false,'1-1-0').bossHP,110);
  assert.throws(()=>a('1-6-0','award',{target:'a',title:'最佳合作夥伴'}),/權限/);t('1-6-0','award',{target:'a',title:'最佳合作夥伴'});assert.equal(snapshot(r,p,false,'1-6-0').graduated,true);
 });
+
+test('browser source syntax and critical classroom guardrails',()=>{
+ const fs=require('node:fs'),vm=require('node:vm');for(const file of ['app.js','game.js','world.js'])new vm.Script(fs.readFileSync(require('node:path').join(__dirname,'public',file),'utf8'),{filename:file});
+ const {operate,snapshot,enter}=require('./world');const p={id:'p',name:'P',slot:3,score:0,earned:new Set()},r={players:[p],solved:new Set()};
+ assert.throws(()=>operate(r,null,true,{action:'assist',qid:'1-1-0'},'1-1-0'),/通過/);assert.equal(snapshot(r,p,false,'1-1-0').done,false);
+ operate(r,p,false,{action:'skill',qid:'0-0-0'},'0-0-0');assert.equal(snapshot(r,p,false,'0-0-0').pass,1);
+ operate(r,p,false,{action:'role',qid:'0-0-0',role:0},'0-0-0');assert.equal(snapshot(r,p,false,'0-0-0').players[0].slot,0);
+ p.world.x=720;enter(r,'0-1-0');assert.ok(p.world.x<610);
+ assert.throws(()=>operate(r,p,false,{action:'bossHP',qid:'1-1-0',hp:0},'1-1-0'),/權限/);
+ operate(r,null,true,{action:'bossHP',qid:'1-1-0',hp:90},'1-1-0');assert.equal(snapshot(r,p,false,'1-1-0').bossHP,90);
+});

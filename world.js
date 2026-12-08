@@ -19,17 +19,20 @@ function spec(qid){const [l,s,q]=qid.split('-').map(Number);
  return {kind:'relay',title:l===0?'特務基地':'決戰準備區',goal:'完成數學任務，為小隊注入能量'};
 }
 function done(r,w){return w.assisted||(r.players.length>0&&r.players.every(x=>w.contributors.has(x.id)));}
-function hp(r){return Math.max(0,120-Object.values(r.worlds||{}).reduce((n,w)=>n+w.damage,0));}
+function hp(r){return Math.max(0,Math.min(120,(r.bossStart??120)-Object.values(r.worlds||{}).reduce((n,w)=>n+w.damage,0)));}
+function enter(r,qid){const w=stage(r,qid);for(const p of r.players){const s=init(p);if(!done(r,w)&&s.x>610){s.x=530;s.y=320;}s.last=0;}}
 function assigned(r,p){const i=r.players.indexOf(p),n=r.players.length;return clues.map((text,j)=>({text,j})).filter(x=>x.j%n===i);}
 function snapshot(r,p,t,qid){const w=stage(r,qid),mission=spec(qid);const players=r.players.map(x=>{const s=init(x);return {id:x.id,name:x.name,slot:s.role,x:Math.round(s.x),y:Math.round(s.y),scarf:s.scarf,contributed:w.contributors.has(x.id),operated:w.operations.has(x.id),hit:w.hits.has(x.id),awards:s.awards,treasures:s.treasures,correct:x.earned.size}});const s=p&&init(p);return {qid,me:p?.id,teacher:t,players,required:r.players.length,done:done(r,w),assisted:w.assisted,earned:!!p?.earned.has(qid),score:p?.score,pass:s?.pass||0,scarf:!!s?.scarf,mission,album:[...w.album],clues:[...w.clues].sort().map(i=>clues[i]),myClues:p?assigned(r,p):[],bossHP:hp(r),damage:w.damage,flash:w.flash,claimed:!!p&&w.claimed.has(p.id),skillUsed:!!s?.skills.has(qid.split('-').slice(0,2).join('-')),roles,awards,graduated:mission.kind==='graduation'&&!!s?.awards.length,ready:!!p&&w.operations.has(p.id)};}
 function operate(r,p,t,b,qid,now=Date.now()){
  if(b.qid!==qid)fail('任務已切換，請重新操作');
  const w=stage(r,qid),m=spec(qid);
- if(b.action==='assist'){if(!t)fail('沒有教師權限',403);w.assisted=true;if(m.kind==='boss'){if(!r.solved?.has(qid))fail('請先判定本題通過');w.damage=m.budget;w.flash++;}return true;}
+ if(b.action==='assist'){if(!t)fail('沒有教師權限',403);if(m.kind==='boss'&&!r.solved?.has(qid))fail('請先判定本題通過');w.assisted=true;if(m.kind==='boss'){w.damage=m.budget;w.flash++;}return true;}
+ if(b.action==='resetPosition'){if(!t)fail('沒有教師權限',403);const x=r.players.find(x=>x.id===b.target);if(!x)fail('請選擇學生');const s=init(x);s.x=100+x.slot*50;s.y=320;s.last=0;return true;}
+ if(b.action==='bossHP'){if(!t)fail('沒有教師權限',403);if(!Number.isInteger(b.hp)||b.hp<0||b.hp>120)fail('血量須為 0 至 120 的整數');r.bossStart=b.hp+Object.values(r.worlds||{}).reduce((n,w)=>n+w.damage,0);return true;}
  if(b.action==='award'){if(!t)fail('沒有教師權限',403);if(m.kind!=='graduation')fail('請先進入畢業典禮');const x=r.players.find(x=>x.id===b.target);if(!x||!awards.includes(b.title))fail('請選擇特務與徽章');const s=init(x);if(!s.awards.includes(b.title))s.awards.push(b.title);return true;}
  if(!p)fail('學生操作限定',403);
  const s=init(p);
- if(b.action==='role'){if(!/^[01]-0-\d+$/.test(qid))fail('報到時才能選擇角色');if(!Number.isInteger(b.role)||b.role<0||b.role>3)fail('角色不存在');if(r.players.some(x=>x!==p&&init(x).role===b.role))fail('這個角色已由隊友選用');s.role=b.role;return true;}
+ if(b.action==='role'){if(!/^[01]-0-\d+$/.test(qid))fail('報到時才能選擇角色');if(!Number.isInteger(b.role)||b.role<0||b.role>3)fail('角色不存在');s.role=b.role;return true;}
  if(b.action==='move'){
    if(!Number.isFinite(b.x)||!Number.isFinite(b.y))fail('位置格式錯誤');
    const x=Math.max(30,Math.min(770,b.x)),y=Math.max(38,Math.min(380,b.y));
@@ -68,7 +71,7 @@ function operate(r,p,t,b,qid,now=Date.now()){
    if(s.role===0){p.score+=3;}
    else if(s.role===1){if(s.pass>=3)fail('傳送券已滿');s.pass++;}
    else if(s.role===2){s.x=470;s.y=165;s.last=now;}
-   else{const x=r.players.find(x=>x.id===b.target);if(!x||x===p)fail('請選擇一位隊友');const y=init(x);if(y.pass>=3)fail('隊友傳送券已滿');y.pass++;}
+   else{const x=r.players.length===1?p:r.players.find(x=>x.id===b.target);if(!x||(x===p&&r.players.length>1))fail('請選擇一位隊友');const y=init(x);if(y.pass>=3)fail('隊友傳送券已滿');y.pass++;}
    s.skills.add(key);return true;
  }
  if(b.action==='buy'){
@@ -80,4 +83,4 @@ function operate(r,p,t,b,qid,now=Date.now()){
  if(b.action==='teleport'){if(s.pass<1)fail('沒有傳送券');s.pass--;s.x=470;s.y=165;s.last=now;return true;}
  fail('未知冒險操作');
 }
-module.exports={snapshot,operate,spec};
+module.exports={snapshot,operate,spec,enter};
