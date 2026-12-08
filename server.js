@@ -36,7 +36,7 @@ case 'resetBoard':if(!target)error('請選學生');board(r,target.id).length=0;b
 case 'remove':if(!target)error('請選學生');r.players=r.players.filter(x=>x!==target);break;
 default:error('未知操作');}}
 r.version++;r.updated=now();notify(r);}
-const files={'/':'index.html','/teacher':'index.html','/student':'index.html','/app.js':'app.js','/style.css':'style.css','/game.js':'game.js','/world.js':'world.js'};
+const files={'/':'index.html','/teacher':'index.html','/student':'index.html','/app.js':'app.js','/style.css':'style.css','/game.js':'game.js','/world.js':'world.js','/presentation':'presentation.html','/presentation/':'presentation.html'};
 async function read(req){let s='';for await(const c of req){s+=c;if(s.length>300000)error('內容過大',413)}try{return JSON.parse(s||'{}')}catch{error('JSON 格式錯誤')}}
 const send=(res,status,obj)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(obj));};
 function auth(req,code){const r=rooms.get(String(code||'').toUpperCase());if(!r)error('房間不存在或已失效',404);const a=(req.headers.authorization||'').replace(/^Bearer /,'');const t=a===r.teacher,p=r.players.find(x=>x.token===a);if(!t&&!p)error('請重新加入房間',403);if(p)p.last=now();r.updated=now();return {r,t,p};}
