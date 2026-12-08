@@ -14,7 +14,7 @@ function spec(qid){const [l,s,q]=qid.split('-').map(Number);
  if(l===0&&s===2)return {kind:'outfit',title:'貓咪換裝工坊',options:q===2?hats:outfits,goal:'收錄不重複且符合條件的穿搭'};
  if(l===0&&s===3)return {kind:'fish',title:'魚乾實驗室',fields:[['白貓送出的魚乾','橘貓最後數量','白貓最後數量'],['兩貓各增加數量','橘貓最後數量','黑貓最後數量'],['第一因數','第二因數'],['被除數','除數','商']][q],goal:'操作兩個數量，保持指定的數量關係'};
  if(l===0&&s===4&&q===0)return {kind:'vault',title:'秘密金庫',goal:'小隊蒐集三張線索，解開三位密碼'};
- if(l===1&&s>=1&&s<=5)return {kind:'boss',title:['','數論護盾','補給陷阱','圓形堡壘','比與速率機關','暗影喵決戰'][s],budget:s===5?20:10,goal:'答對取得能量，移動至祭壇施放攻擊'};
+ if(l===1&&s>=1&&s<=5)return {kind:'boss',title:['','數論護盾','補給陷阱','圓形堡壘','比與速率機關','暗影喵決戰'][s],budget:s===5?20:10,fields:s===3?(q===0?['圓周長（公尺）','實際圍欄長（公尺）']:['圓心角（度）','圓面積（平方公尺）']):s===4?(q===0?['全部份數','果汁份數']:['每小時公尺數','每小時公里數']):s===5?(q===0?['跑道總長（公尺）','跑步時間（分鐘）']:['來回距離（公里）','來回時間（分鐘）']):undefined,goal:'完成數學操作與作答，移動至祭壇施放攻擊'};
  if(l===1&&s===6)return {kind:'graduation',title:'星光畢業廣場',goal:'回顧課程，領取教師頒發的徽章與紀念證書'};
  return {kind:'relay',title:l===0?'特務基地':'決戰準備區',goal:'完成數學任務，為小隊注入能量'};
 }
@@ -46,7 +46,8 @@ function operate(r,p,t,b,qid,now=Date.now()){
    if(distance(s,stations.mission)>76)fail('請先走到任務機關旁');
    const q=Number(qid.split('-')[2]);const v=b.values;
    const match=a=>Array.isArray(v)&&v.length===a.length&&a.every((n,i)=>typeof v[i]==='number'&&v[i]===n);
-   if(m.kind==='pattern'){if(!match([q===0?19:42]))fail('發電量不符，重新觀察數列');}
+   if(m.kind==='boss'&&m.fields){const s=Number(qid.split('-')[1]);const expected=s===3?(q===0?[62.8,60.8]:[90,314]):s===4?(q===0?[8,3]:[36000,36]):q===0?[1570,25]:[12,20];if(!match(expected))fail('機關資料不符，請檢查中間步驟');}
+   else if(m.kind==='pattern'){if(!match([q===0?19:42]))fail('發電量不符，重新觀察數列');}
    else if(m.kind==='bridge'){if(!match(q===2?[10,31]:[25,76]))fail('橋梁格數或火柴棒數不符');}
    else if(m.kind==='fish'){const a=[[3,15,5],[6,38,26],[24,50],[1250,50,25]][q];if(!match(a))fail('實驗結果不符，檢查移動前後的數量');}
    else if(m.kind==='outfit'){if(!Array.isArray(v)||v.length!==m.options.length||!m.options.every((opts,i)=>opts.includes(v[i])))fail('穿搭格式錯誤');if(q===1&&v[0]==='紅'&&v[1]==='黑')fail('客人禁止紅上衣搭黑褲');const k=v.join('・');if(w.album.has(k))fail('隊友已登記這套，換一個組合');w.album.add(k);}
@@ -58,6 +59,7 @@ function operate(r,p,t,b,qid,now=Date.now()){
    if(distance(s,stations.mission)>76)fail('請先走到能量祭壇旁');
    if(!p.earned.has(qid))fail('先完成本題數學任務，才可注入能量');
    if(['pattern','bridge','fish','outfit'].includes(m.kind)&&!w.operations.has(p.id))fail('請先完成本關操作機關');
+   if(m.kind==='boss'&&m.fields&&!w.operations.has(p.id))fail('請先完成戰鬥機關操作');
    if(m.kind==='vault'&&w.clues.size!==3)fail('先由小隊蒐集全部三張線索');
    if(w.contributors.has(p.id))fail('你已注入本題能量');
    if(b.action==='attack'&&m.kind!=='boss')fail('此關沒有 Boss');

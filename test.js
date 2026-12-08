@@ -50,3 +50,15 @@ test('browser source syntax and critical classroom guardrails',()=>{
  assert.throws(()=>operate(r,p,false,{action:'bossHP',qid:'1-1-0',hp:0},'1-1-0'),/權限/);
  operate(r,null,true,{action:'bossHP',qid:'1-1-0',hp:90},'1-1-0');assert.equal(snapshot(r,p,false,'1-1-0').bossHP,90);
 });
+
+test('all ten combat tasks with four contributors and full 120 HP',()=>{
+ const {operate,snapshot}=require('./world'),ps=Array.from({length:4},(_,i)=>({id:String(i),name:'Cat'+i,slot:i,score:0,earned:new Set()})),r={players:ps,solved:new Set()};let now=1000;
+ for(let stage=1;stage<=5;stage++)for(let q=0;q<2;q++){
+ const qid='1-'+stage+'-'+q;r.solved.add(qid);
+ for(const p of ps){p.earned.add(qid);for(let i=0;i<30;i++)operate(r,p,false,{qid,action:'move',x:470,y:110},qid,now+=250);
+ if(stage>=3){const values=stage===3?(q===0?[62.8,60.8]:[90,314]):stage===4?(q===0?[8,3]:[36000,36]):q===0?[1570,25]:[12,20];operate(r,p,false,{qid,action:'operate',values},qid,now+=250);}
+ operate(r,p,false,{qid,action:'attack'},qid,now+=250);}
+ assert.equal(snapshot(r,ps[0],false,qid).done,true);
+ }
+ assert.equal(snapshot(r,ps[0],false,'1-5-1').bossHP,0);
+});
