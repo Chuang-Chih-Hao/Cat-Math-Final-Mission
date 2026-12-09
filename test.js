@@ -62,3 +62,11 @@ test('all ten combat tasks with four contributors and full 120 HP',()=>{
  }
  assert.equal(snapshot(r,ps[0],false,'1-5-1').bossHP,0);
 });
+
+test('mission-first interface preserves existing entry points and shared character art',()=>{
+ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),read=p=>fs.readFileSync(path.join(__dirname,'public',p),'utf8');
+ new vm.Script(read('cat-art.js'));new vm.Script(read('app.js'));new vm.Script(read('world.js'));new vm.Script(read('game.js'));
+ const h=read('index.html');for(const id of ['questHUD','questTitle','questSteps','questGo','questInstruction','missionConsole','answerForm','board','teacherControl','worldMap'])assert.ok(h.includes('id="'+id+'"'),id);
+ assert.ok(!h.includes('😺 🐈‍⬛ 😸 🐱'));assert.ok(h.includes('/cat-art.js?v=25'));
+ assert.ok(read('world.js').includes('window.CatArt.art'));assert.ok(read('app.js').includes('window.CatArt.portrait'));
+});
