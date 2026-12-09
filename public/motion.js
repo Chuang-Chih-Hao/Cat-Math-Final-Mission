@@ -1,0 +1,6 @@
+(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.CatMotion=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){'use strict';
+const SPEED=180,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+function path(from,to,open){const a={x:from.x,y:from.y},b={x:clamp(to.x,30,open?770:590),y:clamp(to.y,38,380)},points=[a];if(open&&((a.x<=610&&b.x>610)||(a.x>610&&b.x<=610))){points.push({x:a.x,y:320},{x:b.x,y:320});}points.push(b);return points.filter((p,i)=>i===0||dist(p,points[i-1])>.001);}
+function duration(points){let d=0;for(let i=1;i<points.length;i++)d+=dist(points[i-1],points[i]);return d/SPEED*1000;}
+function sample(points,ms){if(!points?.length)return null;let d=Math.max(0,ms)*SPEED/1000;for(let i=1;i<points.length;i++){const a=points[i-1],b=points[i],n=dist(a,b);if(n>.001&&d<n){const t=d/n;return{x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,dx:(b.x-a.x)/n,dy:(b.y-a.y)/n,moving:true};}d-=n;}const p=points.at(-1);return{x:p.x,y:p.y,dx:0,dy:0,moving:false};}
+return {SPEED,path,duration,sample,dist};});

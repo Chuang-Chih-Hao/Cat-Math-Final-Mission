@@ -70,3 +70,17 @@ test('mission-first interface preserves existing entry points and shared charact
  assert.ok(!h.includes('😺 🐈‍⬛ 😸 🐱'));assert.ok(h.includes('/cat-art.js?v=25'));
  assert.ok(read('world.js').includes('window.CatArt.art'));assert.ok(read('app.js').includes('window.CatArt.portrait'));
 });
+
+test('continuous motion route, boundary, redirected destination and single guided mission completion',()=>{
+ const motion=require('./public/motion'),{operate,advance,checkGuided,finishGuided,snapshot}=require('./world');
+ const locked=motion.path({x:300,y:320},{x:750,y:105},false);assert.equal(locked.at(-1).x,590);
+ const open=motion.path({x:470,y:165},{x:700,y:105},true);assert.ok(open.some(p=>p.y===320));
+ const mid=motion.sample([{x:0,y:0},{x:180,y:0}],500);assert.equal(mid.x,90);assert.equal(mid.moving,true);assert.equal(motion.sample([{x:0,y:0},{x:180,y:0}],1000).moving,false);
+ const p={id:'p',name:'P',slot:0,score:10,earned:new Set(['0-1-2','1-1-0'])},r={players:[p],solved:new Set(['0-1-2','1-1-0'])},q='0-1-2',now=1000;
+ assert.throws(()=>checkGuided(r,p,q,now),/工作站/);
+ operate(r,p,false,{qid:q,action:'walk',x:470,y:165},q,now);advance(p.world,now+500);assert.ok(p.world.x>100&&p.world.x<470);
+ operate(r,p,false,{qid:q,action:'walk',x:470,y:165},q,now+500);advance(p.world,now+5000);assert.equal(p.world.x,470);assert.equal(p.world.route,null);
+ assert.equal(finishGuided(r,p,q,now+5000),true);assert.equal(finishGuided(r,p,q,now+5001),false);assert.equal(p.score,13);assert.equal(snapshot(r,p,false,q).done,true);
+ assert.equal(finishGuided(r,p,'1-1-0',now+6000),true);assert.equal(snapshot(r,p,false,'1-1-0').bossHP,110);
+ const fs=require('node:fs'),vm=require('node:vm');new vm.Script(fs.readFileSync(require('node:path').join(__dirname,'public/motion.js'),'utf8'));
+});
