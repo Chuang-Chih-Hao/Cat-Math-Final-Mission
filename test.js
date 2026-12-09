@@ -84,3 +84,19 @@ test('continuous motion route, boundary, redirected destination and single guide
  assert.equal(finishGuided(r,p,'1-1-0',now+6000),true);assert.equal(snapshot(r,p,false,'1-1-0').bossHP,110);
  const fs=require('node:fs'),vm=require('node:vm');new vm.Script(fs.readFileSync(require('node:path').join(__dirname,'public/motion.js'),'utf8'));
 });
+
+test('guided answer integrates with real HTTP room state and rejects duplicate reward',async()=>{
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));const base='http://127.0.0.1:'+server.address().port;
+ async function call(path,body,token){const r=await fetch(base+path,{method:body===undefined?'GET':'POST',headers:{...(body===undefined?{}:{'Content-Type':'application/json'}),...(token?{Authorization:'Bearer '+token}:{})},body:body===undefined?undefined:JSON.stringify(body)});return {status:r.status,data:await r.json()};}
+ try{const teacher=(await call('/api/create',{})).data,p=(await call('/api/join',{code:teacher.code,name:'測試貓'})).data,qid='0-0-0',answer={code:teacher.code,action:'answer',qid,answer:12,guided:true};
+ assert.equal((await call('/api/action',answer,p.token)).status,400);
+ // Teacher cannot move a student via a student action; student can walk or teleport with a purchased pass.
+ assert.equal((await call('/api/world',{code:teacher.code,action:'walk',qid,x:470,y:165},teacher.token)).status,403);
+ assert.equal((await call('/api/world',{code:teacher.code,action:'walk',qid,x:470,y:165},p.token)).status,200);
+ await new Promise(r=>setTimeout(r,2500));
+ assert.equal((await call('/api/action',answer,p.token)).status,200);
+ const w=(await call('/api/world?code='+teacher.code,undefined,p.token)).data;assert.equal(w.done,true);assert.equal(w.score,13);
+ assert.equal((await call('/api/action',answer,p.token)).status,200);
+ const again=(await call('/api/world?code='+teacher.code,undefined,p.token)).data;assert.equal(again.score,13);
+ }finally{await new Promise(resolve=>server.close(resolve));}
+});

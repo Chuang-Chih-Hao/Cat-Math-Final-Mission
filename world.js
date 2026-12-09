@@ -82,7 +82,7 @@ function operate(r,p,t,b,qid,now=Date.now()){
  if(b.action==='skill'){const key=qid.split('-').slice(0,2).join('-');if(s.skills.has(key))fail('本關技能已使用');
    if(s.role===0){p.score+=3;}
    else if(s.role===1){if(s.pass>=3)fail('傳送券已滿');s.pass++;}
-   else if(s.role===2){s.x=470;s.y=165;s.last=now;s.route=null;s.route=null;}
+   else if(s.role===2){s.x=470;s.y=165;s.last=now;s.route=null;}
    else{const x=r.players.length===1?p:r.players.find(x=>x.id===b.target);if(!x||(x===p&&r.players.length>1))fail('請選擇一位隊友');const y=init(x);if(y.pass>=3)fail('隊友傳送券已滿');y.pass++;}
    s.skills.add(key);return true;
  }
@@ -92,7 +92,7 @@ function operate(r,p,t,b,qid,now=Date.now()){
    else if(b.item==='pass'){if(s.pass>=3)fail('最多持有三張傳送券');if(p.score<6)fail('魚乾不足');p.score-=6;s.pass++;}
    else fail('商品不存在');return true;
  }
- if(b.action==='teleport'){if(s.pass<1)fail('沒有傳送券');s.pass--;s.x=470;s.y=165;s.last=now;return true;}
+ if(b.action==='teleport'){if(s.pass<1)fail('沒有傳送券');s.pass--;s.x=470;s.y=165;s.last=now;s.route=null;return true;}
  fail('未知冒險操作');
 }
 module.exports={snapshot,operate,spec,enter,checkGuided,finishGuided,advance};
